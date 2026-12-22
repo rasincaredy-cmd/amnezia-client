@@ -41,7 +41,7 @@ private slots:
     {
         QTemporaryDir dir;
         Client c(dir.filePath("data"));
-        QCoreApplication::setApplicationVersion("1.4.1");
+        QCoreApplication::setApplicationVersion("1.4.2");
         QFontDatabase::addApplicationFont(":/fonts/pt-root-ui_vf.ttf");
         QQmlApplicationEngine engine;
         engine.addImportPath("qrc:/ui/qml/Modules");
@@ -212,7 +212,7 @@ private slots:
     void updateManifest()
     {
         const auto oldVersion = QCoreApplication::applicationVersion();
-        QCoreApplication::setApplicationVersion("1.4.1");
+        QCoreApplication::setApplicationVersion("1.4.2");
         QTemporaryDir dir;
         Client c(dir.filePath("data"));
         QByteArray payload =
@@ -262,7 +262,9 @@ private slots:
         Client c(path);
         QVERIFY(c.activeSites.contains("gosuslugi.ru"));
         QVERIFY(c.programs.contains("vkteams.exe"));
-        QCOMPARE(c.activeSites.size(), 205);
+        QCOMPARE(c.activeSites.size(), 226);
+        QVERIFY(c.activeSites.contains("nalog.gov.ru"));
+        QVERIFY(c.activeSites.contains("gortransperm.ru"));
         QCOMPARE(c.programs.size(), 30);
         QVERIFY(c.activeSites.contains("domclick.ru"));
         QVERIFY(c.activeSites.contains("vkusvill.ru"));

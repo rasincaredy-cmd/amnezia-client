@@ -30,38 +30,38 @@ namespace
               domains("gosuslugi.ru mos.ru nalog.ru sfr.gov.ru pochta.ru mts.ru megafon.ru t2.ru tele2.ru beeline.ru "
                       "rostelecom.ru rt.ru motivtelecom.ru sbermobile.ru dom.ru ertelecom.ru vtbmobile.ru "
                       "nextmobile.ru "
-                      "yota.ru"),
+                      "yota.ru mymts.ru nalog.gov.ru"),
               { } },
             { "money",
               Client::tr("Банки и платежи"),
               domains("alfabank.ru vtb.ru tinkoff.ru tbank.ru t-bank.ru tinkoffbank.ru sberbank.ru sber.ru "
                       "sberbank.com "
                       "gpb.ru gazprombank.ru psbank.ru rshb.ru nspk.ru sbp.ru mironline.ru cbr.ru moex.com mtsbank.ru "
-                      "psb.ru domclick.ru"),
+                      "psb.ru domclick.ru otpbank.ru"),
               { } },
             { "social",
               Client::tr("Общение и сервисы"),
               domains("vk.ru vk.com vk.me vkvideo.ru vkuseraudio.net userapi.com vk-cdn.net vkuser.net vk.team max.ru "
                       "ok.ru okcdn.ru mail.ru mycdn.me yandex.ru yandex.net ya.ru yastatic.net dzen.ru 2gis.ru "
                       "vkplay.ru vkuservideo.net vkuserlive.net vkuserphoto.ru imgsmail.ru 2gis.com "
-                      "gismeteo.ru"),
+                      "gismeteo.ru rustore.ru"),
               { } },
             { "trade",
               Client::tr("Покупки и доставка"),
               domains("avito.ru avito.st wildberries.ru wbbasket.ru wb.ru wbstatic.net ozon.ru ozonusercontent.com "
                       "ozoncdn.com samokat.ru cdek.ru 5ka.ru kuper.ru magnit.ru megamarket.ru detmir.ru petrovich.ru "
-                      "dostavista.ru dellin.ru"),
+                      "dostavista.ru dellin.ru auto.ru cian.ru edadeal.ru"),
               { } },
             { "food",
               Client::tr("Супермаркеты и еда"),
-              domains("vkusvill.ru auchan.ru myspar.ru metro-cc.ru lenta.com perekrestok.ru diksi.ru av.ru x5.ru "
-                      "vkusnoitochka.ru burgerkingrus.ru dodopizza.ru"),
+              domains("vkusvill.ru auchan.ru myspar.ru metro-cc.ru lenta.com perekrestok.ru av.ru x5.ru "
+                      "vkusnoitochka.ru burgerkingrus.ru dodopizza.ru dixy.ru chizhik.club okeydostavka.ru"),
               { } },
             { "travel",
               Client::tr("Поездки и работа"),
               domains("rzd.ru aeroflot.ru pobeda.aero tutu.ru hh.ru hhcdn.ru rabota.ru taximaxim.com citydrive.ru "
                       "grandtrain.ru delimobil.ru belkacar.ru avtodor-tr.ru russianhighways.ru "
-                      "mosmetro.ru"),
+                      "mosmetro.ru gortransperm.ru go.yandex pro.yandex taximaxim.ru s7.ru aeroexpress.ru"),
               { } },
             { "media",
               Client::tr("Кино и новости"),
@@ -79,12 +79,12 @@ namespace
               Client::tr("Государство и регионы"),
               domains("kremlin.ru government.ru duma.gov.ru council.gov.ru minfin.gov.ru digital.gov.ru rkn.gov.ru "
                       "mchs.gov.ru мвд.рф объясняем.рф честныйзнак.рф mosreg.ru gu.spb.ru tatarstan.ru permkrai.ru "
-                      "egov66.ru"),
+                      "egov66.ru myschool.edu.ru gorod.gov.spb.ru petersburgedu.ru dnevnik.ru"),
               { } },
             { "community",
               Client::tr("Здоровье и общество"),
               domains("medsi.ru mamadeti.ru emias.info minzdrav.gov.ru roskachestvo.gov.ru rsv.ru dobro.ru "
-                      "lizaalert.org onf.ru znanierussia.ru myrosmol.ru tvoyhod.online"),
+                      "lizaalert.org onf.ru znanierussia.ru myrosmol.ru tvoyhod.online zdrav.spb.ru k-vrachu.ru"),
               { } },
             { "business",
               Client::tr("Для работы"),

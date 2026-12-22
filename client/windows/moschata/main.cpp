@@ -21,7 +21,7 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     app.setOrganizationName("Moschata");
     app.setApplicationName("Moschata VPN");
-    app.setApplicationVersion("1.4.1");
+    app.setApplicationVersion("1.4.2");
     app.setWindowIcon(QIcon(":/ui/qml/moschata.png"));
     QFontDatabase::addApplicationFont(":/fonts/pt-root-ui_vf.ttf");
     if (app.arguments().contains("--check-service")) {
