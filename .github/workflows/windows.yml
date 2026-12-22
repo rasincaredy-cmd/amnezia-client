@@ -1,92 +1,88 @@
-name: 'Build Windows Client'
+name: Moschata VPN for Windows
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - dev
-      - main
+    branches: [dev, main]
+    tags: ['moschata-windows-v*']
 
-env:
-  QT_MIRROR: https://mirrors.ocf.berkeley.edu/qt/
-  QT_VERSION: 6.10.1
-  QIF_VERSION: 4.7
+permissions:
+  contents: read
 
 jobs:
-  Build-Windows-Installer:
+  windows:
     runs-on: windows-latest
-
     steps:
-    - name: 'Checkout repository'
-      uses: actions/checkout@v4
-      with:
-        submodules: 'true'
-        fetch-depth: 10
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: client/windows/moschata/engine/go.mod
+          cache-dependency-path: client/windows/moschata/engine/go.sum
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.10.1'
+          arch: win64_mingw
+          tools: tools_mingw1310
+      - name: Build and test Moschata
+        shell: pwsh
+        run: |
+          $env:PATH = "$(Split-Path (Split-Path $env:QT_ROOT_DIR))\Tools\mingw1310_64\bin;$env:PATH"
+          ./client/windows/moschata/package.ps1 -BuildDir "$env:RUNNER_TEMP\moschata"
+          ./client/windows/moschata/installer.ps1 -BuildDir "$env:RUNNER_TEMP\moschata"
+      - name: Install, check service twice, uninstall
+        shell: pwsh
+        run: |
+          $msi = "$env:RUNNER_TEMP\moschata\MoschataVPN-Windows-x64.msi"
+          $log = "$env:RUNNER_TEMP\install.log"
+          $proc = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /l*v `"$log`"" -Wait -PassThru
+          if ($proc.ExitCode) {
+            Select-String -Path $log -Pattern 'Return value 3' -Context 12,1
+            throw "Install failed $($proc.ExitCode)"
+          }
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          Remove-Item Env:QT_PLUGIN_PATH,Env:QML_IMPORT_PATH,Env:QML2_IMPORT_PATH -ErrorAction SilentlyContinue
+          try {
+            if ((Get-Service MoschataVPN).Status -ne 'Running') {throw 'Service not running'}
+            $exe = "$env:ProgramFiles\Moschata VPN\MoschataVPN.exe"
+            foreach ($i in 1..2) {
+              $proc = Start-Process $exe -ArgumentList '--check-service' -PassThru
+              if (!$proc.WaitForExit(20000) -or $proc.ExitCode) {throw "Service check $i failed with $($proc.ExitCode)"}
+              Start-Sleep -Seconds 1
+            }
+          } finally {
+            $proc = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart" -Wait -PassThru
+            if ($proc.ExitCode -or (Get-Service MoschataVPN -ErrorAction SilentlyContinue)) {throw 'Uninstall failed'}
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MoschataVPN-Windows-x64
+          path: |
+            ${{ runner.temp }}/moschata/MoschataVPN-Windows-x64.msi
+            ${{ runner.temp }}/moschata/SHA256SUMS.txt
+          if-no-files-found: error
 
-    - name: 'Install Qt'
-      uses: jurplel/install-qt-action@v3
-      with:
-        version: ${{ env.QT_VERSION }}
-        host: 'windows'
-        target: 'desktop'
-        arch: 'win64_msvc2022_64'
-        modules: 'qtremoteobjects qt5compat qtshadertools qthttpserver qtwebsockets'
-        dir: ${{ runner.temp }}
-        setup-python: 'true'
-        tools: 'tools_ifw'
-        set-env: 'true'
-        aqtversion: '==3.3.0'
-        py7zrversion: '==0.22.*'
-        extra: '--base ${{ env.QT_MIRROR }}'
+  release:
+    if: startsWith(github.ref, 'refs/tags/moschata-windows-v')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MoschataVPN-Windows-x64
+      - name: Publish verified Windows installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
+            --title "Moschata VPN для Windows ${GITHUB_REF_NAME#moschata-windows-v}" \
+            --notes "Windows 10 и 11, x64. Полностью закройте старую версию через значок в трее. Запустите MSI и один раз подтвердите установку службы Windows. Затем откройте Moschata VPN с рабочего стола и вставьте персональную ссылку подписки из бота. Существующая подписка сохраняется.
 
-    - name: 'Setup MSVC'
-      uses: ilammy/msvc-dev-cmd@v1
-      with:
-        arch: 'x64'
+          Обычный VPN и обход через VK Teams. В обоих режимах действуют исключения для приложений и сайтов. Они включены по умолчанию. Сервисы из исключений видят ваш обычный IP-адрес. Защищённый DNS в браузере может обойти правила сайтов. Список можно изменить перед подключением.
 
-    - name: 'Setup .NET SDK'
-      uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: '8.0.x'
-
-    - name: 'Install WiX Toolset'
-      shell: powershell
-      run: |
-        dotnet tool install --global wix --version 4.0.6
-        wix extension add -g WixToolset.UI.wixext/4.0.6
-        wix extension add -g WixToolset.Util.wixext/4.0.6
-        wix extension list -g
-        $wixBinDir = Join-Path $env:USERPROFILE ".dotnet\tools"
-        echo "WIX_BIN_DIR=$wixBinDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-        echo "WIX_ROOT_PATH=$wixBinDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-
-    - name: 'Setup Python'
-      uses: actions/setup-python@v6
-      with:
-        python-version: 3.14
-
-    - name: 'Install Conan'
-      run: pip install "conan==2.28.0"
-
-    - name: 'Build Amnezia Client & Installer'
-      shell: cmd
-      env:
-        QT_INSTALL_DIR: ${{ runner.temp }}
-        AMNEZIA_BUILD_TESTS: OFF
-      run: |
-        set "WIX_ROOT_PATH=%USERPROFILE%\.dotnet\tools"
-        deploy\build.bat --installer all
-
-    - name: 'Upload Windows Installer (.exe)'
-      uses: actions/upload-artifact@v4
-      with:
-        name: AmneziaVPN-Windows-Installer-exe
-        path: deploy/build/AmneziaVPN_*_windows_x64.exe
-        if-no-files-found: warn
-
-    - name: 'Upload Windows MSI Package (.msi)'
-      uses: actions/upload-artifact@v4
-      with:
-        name: AmneziaVPN-Windows-Package-msi
-        path: deploy/build/AmneziaVPN_*_windows_x64.msi
-        if-no-files-found: warn
+          Установщик без цифровой подписи. Контрольная сумма в SHA256SUMS.txt." \
+            MoschataVPN-Windows-x64.msi SHA256SUMS.txt
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest

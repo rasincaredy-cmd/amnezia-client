@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Moschata VPN" Language="1033" Version="0.0.0" Manufacturer="Moschata" UpgradeCode="8DBF3BE6-A3F8-4CB3-99B9-7F0F6C72D775">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Moschata VPN is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="Moschata.ico" SourceFile="$(var.Icon)" />
+    <Property Id="ARPPRODUCTICON" Value="Moschata.ico" />
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramMenuFolder" />
+      <Directory Id="DesktopFolder" />
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="AppFolder" Name="Moschata VPN">
+          <Component Id="Client" Guid="*" Win64="yes">
+            <File Id="ClientExe" Source="$(var.Package)\MoschataVPN.exe" KeyPath="yes">
+              <Shortcut Id="MenuShortcut" Directory="ProgramMenuFolder" Name="Moschata VPN" Advertise="yes" WorkingDirectory="AppFolder" Icon="Moschata.ico" />
+              <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="Moschata VPN" Advertise="yes" WorkingDirectory="AppFolder" Icon="Moschata.ico" />
+            </File>
+          </Component>
+          <Component Id="Tunnel" Guid="*" Win64="yes">
+            <File Id="TunnelExe" Source="$(var.Package)\MoschataTunnel.exe" KeyPath="yes" />
+            <ServiceInstall Id="InstallTunnel" Name="MoschataVPN" DisplayName="Moschata VPN" Description="Manages the Moschata VPN network adapter and routes." Type="ownProcess" Start="auto" ErrorControl="normal" Vital="yes" Arguments="--service" />
+            <ServiceControl Id="ControlTunnel" Name="MoschataVPN" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="Main" Title="Moschata VPN" Level="1">
+      <ComponentRef Id="Client"/>
+      <ComponentRef Id="Tunnel"/>
+    </Feature>
+  </Product>
+</Wix>

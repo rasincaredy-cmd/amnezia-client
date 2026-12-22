@@ -4,6 +4,26 @@ import QtQuick
 
 QtObject {
     property QtObject color: QtObject {
+        property bool moschata: false
+        readonly property color navigationActive: '#303036'
+        readonly property color navigationText: '#B9BAC3'
+        readonly property color navigationBorder: '#29282F'
+        readonly property color signal: '#6CE4B8'
+        readonly property color skyNight: '#191830'
+        readonly property color skyActive: '#122335'
+        readonly property color twilight: '#7662AF'
+        readonly property color dawn: '#53969E'
+        readonly property color horizon: '#FFC2A3'
+        readonly property color horizonActive: '#BFF6DE'
+        readonly property color moon: '#FFF0D3'
+        readonly property color ridgeFar: '#7661A1'
+        readonly property color ridgeMiddle: '#514576'
+        readonly property color ridgeNear: '#302D52'
+        readonly property color ridgeFarActive: '#4D858D'
+        readonly property color ridgeMiddleActive: '#345A70'
+        readonly property color ridgeNearActive: '#22394D'
+        readonly property color pine: '#17192E'
+        readonly property color pineActive: '#112532'
         readonly property color transparent: 'transparent'
 
         readonly property color textPrimary: '#FAFAFA'
@@ -33,9 +53,9 @@ QtObject {
         readonly property color bgAccentSubtle: '#4DD97706'
         readonly property color bgStaticWhite: '#FFFFFF'
 
-        readonly property color bgAction: '#E4E4E7'
-        readonly property color bgActionHover: '#D4D4D8'
-        readonly property color bgActionPress: '#A1A1AA'
+        readonly property color bgAction: moschata ? '#BB9AFA' : '#E4E4E7'
+        readonly property color bgActionHover: moschata ? '#CEB6FF' : '#D4D4D8'
+        readonly property color bgActionPress: moschata ? '#A381E9' : '#A1A1AA'
 
         readonly property color borderFaint: '#313136'
         readonly property color borderSoft: '#3F3F46'
@@ -46,9 +66,9 @@ QtObject {
         readonly property color borderField: '#52525B'
         readonly property color borderFocus: '#E4E4E7'
 
-        readonly property color accentLight: '#FDBA74'
+        readonly property color accentLight: moschata ? bgAction : '#FDBA74'
         readonly property color accentDefault: '#F59E0B'
-        readonly property color accentDark: '#D97706'
+        readonly property color accentDark: moschata ? bgActionPress : '#D97706'
         readonly property color accentDeep: '#78350F'
 
         readonly property color statusDestructive: '#F87171'
