@@ -32,7 +32,8 @@ RowLayout {
             SmallTextType {
                 Layout.fillWidth: true
                 text: index === 0 ? session.info.received : index === 1 ? session.info.sent
-                      : session.info.name || (session.info.mode ? qsTr("VK Teams") : qsTr("AmneziaWG"))
+                      : session.info.mode ? qsTr("%1 · %2 из %3").arg(session.info.transport.toUpperCase()).arg(session.info.streams).arg(session.info.workers)
+                      : session.info.name || qsTr("AmneziaWG")
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 wrapMode: Text.NoWrap

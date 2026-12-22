@@ -91,6 +91,11 @@ Client::Client(const QString &path, QObject *parent)
     mode = preferences.value("mode", usedTeams ? 1 : 0).toInt() == 1 ? 1 : 0;
     if (!available(mode) && available(1 - mode))
         mode = 1 - mode;
+    const auto savedWorkers = preferences.value("workers", 18).toInt();
+    if (savedWorkers >= 9 && savedWorkers <= 36 && savedWorkers % 9 == 0)
+        workers = savedWorkers;
+    if (preferences.value("transport") == "udp")
+        transport = "udp";
     apps = preferences.value("apps").toStringList();
     loadRules();
     deadline.setSingleShot(true);
@@ -152,6 +157,13 @@ QVariantMap Client::view() const
              { "message", message },
              { "progress", progress },
              { "mode", mode },
+             { "workers", workers },
+             { "streams", streams },
+             { "transport", transport },
+             { "autoUpdate", preferences.value("autoUpdate", true).toBool() },
+             { "updating", updating },
+             { "updateText", updateText },
+             { "updateReady", !nextHash.isEmpty() && !updating },
              { "active", active() },
              { "offerRelay", offerRelay && mode == 0 && available(1) },
              { "down", volume(down) + tr("/с") },
@@ -246,6 +258,7 @@ QString Client::report() const
         QString("Moschata VPN %1 · %2").arg(QCoreApplication::applicationVersion(), QSysInfo::prettyProductName()),
         tr("Режим — %1").arg(mode ? "VK Teams" : "AmneziaWG"),
         tr("Состояние — %1").arg(state),
+        tr("Обход — %1, активных потоков %2 из %3").arg(transport.toUpper()).arg(streams).arg(workers),
         tr("Подписка — %1")
                 .arg(data.isEmpty()     ? tr("нет")
                              : active() ? tr("активна")
@@ -369,6 +382,19 @@ void Client::selectMode(int index)
     emit changed();
 }
 
+void Client::setRelay(int count, const QString &protocol)
+{
+    if (state != "idle" || count < 9 || count > 36 || count % 9 || (protocol != "tcp" && protocol != "udp"))
+        return;
+    workers = count;
+    transport = protocol;
+    preferences.setValue("workers", count);
+    preferences.setValue("transport", protocol);
+    preferences.sync();
+    optionError = preferences.status() == QSettings::NoError ? QString() : tr("Не удалось сохранить настройки обхода.");
+    emit changed();
+}
+
 void Client::setOption(const QString &name, bool value)
 {
     optionError.clear();
@@ -382,11 +408,21 @@ void Client::setOption(const QString &name, bool value)
         startup = run.value(runName).toString() == startupCommand();
         if (run.status() != QSettings::NoError || startup != value)
             optionError = tr("Не удалось изменить автозапуск.");
-    } else if (name == "toTray" || (state == "idle" && (name == "reconnect" || name == "split"))) {
+    } else if (name == "autoUpdate" || name == "toTray" || (state == "idle" && (name == "reconnect" || name == "split"))) {
         preferences.setValue(name, value);
         preferences.sync();
         if (name == "split")
             loadRules();
+        if (name == "autoUpdate") {
+            if (value)
+                checkUpdates();
+            else if (updateReply) {
+                auto *reply = updateReply.data();
+                updateReply = nullptr;
+                reply->abort();
+                updateFailed({ });
+            }
+        }
         if (preferences.status() != QSettings::NoError)
             optionError = tr("Не удалось сохранить настройки.");
     }
@@ -594,6 +630,11 @@ void Client::receive()
 
 void Client::handleEvent(const QByteArray &code)
 {
+    if (code.startsWith("streams ")) {
+        if (state == "connected" && mode == 1)
+            streams = std::clamp(code.mid(8).toInt(), 0, workers);
+        return;
+    }
     if (code.startsWith("stats ") && state == "connected") {
         const auto parts = code.split(' ');
         if (parts.size() != 4)
@@ -612,6 +653,7 @@ void Client::handleEvent(const QByteArray &code)
         return;
     }
     if (code.startsWith("retry ")) {
+        streams = 0;
         state = "recovering";
         retry = code.mid(6).toInt();
         progress = tr("Ждём сеть для повторного подключения…");
@@ -682,6 +724,7 @@ void Client::stop(const QString &reason)
     }
     state = "idle";
     progress.clear();
+    streams = 0;
     retry = 0;
     elapsed = received = sent = down = up = 0;
     if (!reason.isEmpty())

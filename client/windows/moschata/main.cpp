@@ -21,7 +21,7 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     app.setOrganizationName("Moschata");
     app.setApplicationName("Moschata VPN");
-    app.setApplicationVersion("1.4.0");
+    app.setApplicationVersion("1.4.1");
     app.setWindowIcon(QIcon(":/ui/qml/moschata.png"));
     QFontDatabase::addApplicationFont(":/fonts/pt-root-ui_vf.ttf");
     if (app.arguments().contains("--check-service")) {
@@ -137,9 +137,11 @@ int main(int argc, char **argv)
     }
     if (!background || !trayAvailable || !client.view()["saved"].toBool())
         show();
+    client.scheduleUpdates();
     client.refresh();
     const int result = app.exec();
     notifier.setEnabled(false);
+    client.finishUpdates();
     if (activation)
         CloseHandle(activation);
     return result;

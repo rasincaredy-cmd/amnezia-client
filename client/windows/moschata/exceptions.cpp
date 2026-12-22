@@ -212,6 +212,10 @@ void Client::removeSite(int index)
 QJsonObject Client::connectionProfile() const
 {
     auto profile = data[mode == 0 ? "direct" : "relay"].toObject();
+    if (mode == 1) {
+        profile["workers"] = workers;
+        profile["transport"] = transport;
+    }
     profile["reconnect"] = preferences.value("reconnect", true).toBool();
     profile["expires"] = data["expires"].toInteger();
     if (preferences.value("split", true).toBool()) {

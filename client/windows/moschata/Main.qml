@@ -77,6 +77,10 @@ ApplicationWindow {
             info: root.info
             inset: parent.inset
             onNavigate: index => root.navigate(index)
+            onConfigureRelay: {
+                settings.tab = 1
+                root.navigate(2)
+            }
         }
         Rules {
             id: applications
@@ -86,6 +90,7 @@ ApplicationWindow {
             info: root.info
         }
         Options {
+            id: settings
             anchors.fill: parent
             anchors.margins: parent.inset
             visible: root.page === 2

@@ -20,6 +20,8 @@ type profile struct {
 	Exclude   []string
 	Domains   []string
 	Programs  []string
+	Workers   int
+	Transport string
 	Reconnect bool
 	Expires   int64
 }
@@ -35,6 +37,9 @@ type settings struct {
 var invalid = errors.New("profile")
 
 func (p profile) valid() bool {
+	if p.Workers < 0 || p.Workers > 4*workersPerGroup || p.Workers%workersPerGroup != 0 || p.Transport != "" && p.Transport != turnTransportTCP && p.Transport != turnTransportUDP {
+		return false
+	}
 	if len(p.Domains) > 1024 || len(p.Programs) > 64 {
 		return false
 	}

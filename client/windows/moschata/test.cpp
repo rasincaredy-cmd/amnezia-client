@@ -41,7 +41,7 @@ private slots:
     {
         QTemporaryDir dir;
         Client c(dir.filePath("data"));
-        QCoreApplication::setApplicationVersion("1.3.0");
+        QCoreApplication::setApplicationVersion("1.4.1");
         QFontDatabase::addApplicationFont(":/fonts/pt-root-ui_vf.ttf");
         QQmlApplicationEngine engine;
         engine.addImportPath("qrc:/ui/qml/Modules");
@@ -136,12 +136,31 @@ private slots:
         QCOMPARE(w->property("page").toInt(), 0);
         QTest::qWait(150);
         QVERIFY(w->grabWindow().save("smallhome.png"));
+        QVERIFY(click("relaySettings"));
+        QTRY_COMPARE(w->property("page").toInt(), 2);
+        QTest::qWait(100);
+        QVERIFY(w->grabWindow().save("smallbypass.png"));
+        auto choose = [&](QString name, double position) {
+            auto *item = w->findChild<QQuickItem *>(name);
+            QVERIFY(item && item->isVisible());
+            QTest::mouseClick(w, Qt::LeftButton, Qt::NoModifier,
+                              item->mapToScene(QPointF(item->width() * position, item->height() / 2)).toPoint());
+        };
+        choose("workerChoices", 0.625);
+        QCOMPARE(c.workers, 27);
+        choose("transportChoices", 0.75);
+        QCOMPARE(c.transport, QString("udp"));
+        choose("settingsTabs", 0.85);
+        QTest::qWait(120);
+        QVERIFY(w->grabWindow().save("smallupdates.png"));
+        QVERIFY(click("nav0"));
         w->resize(864, 592);
         c.state = "starting";
         c.handleEvent("step_next");
         QTest::qWait(150);
         QVERIFY(w->grabWindow().save("waiting.png"));
         c.handleEvent("connected");
+        c.handleEvent("streams 19");
         c.handleEvent("stats 7383 9387703 1125");
         c.handleEvent("stats 7384 10527703 2525");
         auto *landscape = w->findChild<QQuickItem *>("onlineLandscape");
@@ -188,6 +207,52 @@ private slots:
         QTRY_VERIFY(!w->isVisible());
         w->show();
         QTRY_VERIFY(w->isVisible());
+    }
+
+    void updateManifest()
+    {
+        const auto oldVersion = QCoreApplication::applicationVersion();
+        QCoreApplication::setApplicationVersion("1.4.1");
+        QTemporaryDir dir;
+        Client c(dir.filePath("data"));
+        QByteArray payload =
+                R"({"version":"1.4.0","size":37851594,"sha256":"1d546876127c6dc6555650de82ea8248487e059595ce4ec5afcc028a6d75d07c","revision":"14f64c54d2a610df8bf8af061f8fbc69d7430681","signature":"0Mx8oJnW3SFSZburjd2Vm8uQvWN+d0z2gYFZ7BmHzVcfI/N3RGShOvlAI3Xg/j8f63unUJYA8E19XoMf0MERBg=="})";
+        c.processManifest(payload);
+        QCOMPARE(c.updateText, Client::tr("Установлена последняя версия."));
+        c.processManifest(payload.replace("1.4.0", "9.4.0"));
+        QCOMPARE(c.updateText, Client::tr("Не удалось подтвердить подлинность обновления."));
+        QVERIFY(c.nextHash.isEmpty());
+        c.nextHash = QByteArray(32, 'z');
+        QFile bad(c.packagePath());
+        QVERIFY(bad.open(QIODevice::WriteOnly));
+        bad.write("broken");
+        bad.close();
+        QVERIFY(!c.launchUpdate());
+        QVERIFY(c.nextHash.isEmpty());
+        QCoreApplication::setApplicationVersion(oldVersion);
+    }
+    void relaySettings()
+    {
+        QTemporaryDir dir;
+        auto path = dir.filePath("data");
+        Client c(path);
+        QCOMPARE(c.workers, 18);
+        c.setRelay(36, "udp");
+        c.setRelay(37, "tcp");
+        c.setRelay(9, "bad");
+        Client next(path);
+        next.mode = 1;
+        QCOMPARE(next.connectionProfile()["workers"].toInt(), 36);
+        QCOMPARE(next.connectionProfile()["transport"].toString(), QString("udp"));
+        next.handleEvent("connected");
+        next.handleEvent("streams 28");
+        next.setRelay(9, "tcp");
+        QCOMPARE(next.workers, 36);
+        QCOMPARE(next.streams, 28);
+        next.stop();
+        QCOMPARE(next.streams, 0);
+        next.mode = 0;
+        QVERIFY(!next.connectionProfile().contains("workers"));
     }
 
     void siteRules()

@@ -9,6 +9,7 @@ Item {
     required property var info
     required property int inset
     signal navigate(int index)
+    signal configureRelay()
     readonly property bool idle: info.state === "idle"
     readonly property bool online: info.state === "connected"
     readonly property bool syncing: info.state === "sync"
@@ -114,6 +115,20 @@ Item {
                 font.weight: 600
                 text: qsTr("Режим подключения")
                 color: AmneziaStyle.color.textPrimary
+            }
+            SmallTextType {
+                objectName: "relaySettings"
+                visible: screen.idle && screen.info.mode === 1 && !screen.blocked
+                text: screen.narrow ? qsTr("Настроить") : qsTr("Настроить обход")
+                color: AmneziaStyle.color.accentLight
+                font.underline: hover.hovered
+                Accessible.role: Accessible.Button
+                Accessible.onPressAction: screen.configureRelay()
+                HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: screen.configureRelay() }
+                activeFocusOnTab: true
+                Keys.onReturnPressed: screen.configureRelay()
+                Keys.onSpacePressed: screen.configureRelay()
             }
             SmallTextType {
                 visible: screen.online && screen.excluded > 0

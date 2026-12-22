@@ -126,6 +126,9 @@ func (a *attempt) run(ctx context.Context, c settings, exceptions []netip.Addr, 
 					}
 					checked = time.Now()
 				}
+				if stats, ok := ctx.Value(activeStreamsKey{}).(*Stats); ok {
+					fmt.Fprintln(pipe, "streams", stats.ActiveConnections.Load())
+				}
 				reportStats(pipe, info, time.Since(connected))
 				continue
 			}

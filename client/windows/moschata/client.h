@@ -35,6 +35,11 @@ public:
     Q_INVOKABLE void addApps(const QStringList &paths);
     Q_INVOKABLE QStringList windowApps() const;
     void setTrayAvailable(bool value);
+    Q_INVOKABLE void setRelay(int workers, const QString &transport);
+    Q_INVOKABLE void checkUpdates();
+    Q_INVOKABLE void installUpdate();
+    void scheduleUpdates();
+    void finishUpdates();
 signals:
     void changed();
     void subscribed();
@@ -64,6 +69,20 @@ private:
     bool trayAvailable = false;
     bool startup = false;
     QString optionError;
+    int workers = 18;
+    int streams = 0;
+    QString transport = "tcp";
+    bool updating = false;
+    bool installing = false;
+    QString updateText;
+    QString nextVersion;
+    QByteArray nextHash;
+    QPointer<QNetworkReply> updateReply;
+    void fetchUpdate(const QString &resource, qint64 size);
+    void updateFailed(const QString &reason);
+    void processManifest(const QByteArray &bytes);
+    bool launchUpdate();
+    QString packagePath() const;
     QStringList apps;
     qint64 elapsed = 0;
     quint64 received = 0;

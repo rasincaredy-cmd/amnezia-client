@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	"unsafe"
@@ -19,6 +20,28 @@ import (
 )
 
 type relayEventKey struct{}
+type activeStreamsKey struct{}
+
+func runRelayGroups(ctx context.Context, requested int, run func(int, []int)) {
+	total := max(workersPerGroup, requested)
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	for start := 0; start < total; start += workersPerGroup {
+		if start > 0 {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(650 * time.Millisecond):
+			}
+		}
+		ids := make([]int, workersPerGroup)
+		for i := range ids {
+			ids[i] = start + i + 1
+		}
+		wg.Add(1)
+		go func() { defer wg.Done(); run(1+start/workersPerGroup, ids) }()
+	}
+}
 
 var relayDialer net.Dialer
 
@@ -128,6 +151,7 @@ func connectTeams(ctx context.Context, p profile, pipe io.Writer, startTunnel fu
 	parent := ctx
 	ctx, cancel := context.WithCancel(context.WithValue(ctx, relayEventKey{}, events))
 	stats := NewStats()
+	ctx = context.WithValue(ctx, activeStreamsKey{}, stats)
 	dispatcher := NewDispatcher(ctx, local, stats)
 
 	config := make(chan string, 1)
@@ -139,17 +163,21 @@ func connectTeams(ctx context.Context, p profile, pipe io.Writer, startTunnel fu
 		<-stopped
 	}()
 	localPort := fmt.Sprint(local.LocalAddr().(*net.UDPAddr).Port)
-	tp := &TurnParams{Hashes: []string{teamsLinkPlaceholder}, WrapKey: wrap, ObfsMode: normalizeObfsMode("unified"), Transport: turnTransportTCP}
-	var pause int32
-	ids := make([]int, workersPerGroup)
-	for i := range ids {
-		ids[i] = i + 1
+	transport := p.Transport
+	if transport == "" {
+		transport = turnTransportTCP
 	}
+	tp := &TurnParams{Hashes: []string{teamsLinkPlaceholder}, WrapKey: wrap, ObfsMode: normalizeObfsMode("unified"), Transport: transport}
+	var pause int32
 	fmt.Fprintln(pipe, "step_teams")
 	go func() {
 		defer close(stopped)
-		WorkerGroup(ctx, 1, 0, tp, peer, dispatcher, localPort, newConfigGate(config), ids, &pause, p.DeviceID, p.Password, stats, nil, nil)
+		gate := newConfigGate(config)
+		runRelayGroups(ctx, p.Workers, func(group int, ids []int) {
+			WorkerGroup(ctx, group, 0, tp, peer, dispatcher, localPort, gate, ids, &pause, p.DeviceID, p.Password, stats, nil, nil)
+		})
 	}()
+	credentialsFailed := false
 	requested := false
 	timer := time.NewTimer(80 * time.Second)
 	defer timer.Stop()
@@ -163,10 +191,20 @@ func connectTeams(ctx context.Context, p profile, pipe io.Writer, startTunnel fu
 					return errors.New(code)
 				}
 			}
+			if credentialsFailed {
+				return errors.New("teams")
+			}
 			return errors.New("relay")
 		case <-timer.C:
 			return errors.New("relay_timeout")
 		case code := <-events:
+			if code == "teams" {
+				credentialsFailed = true
+				continue
+			}
+			if code == "step_relay" && requested {
+				continue
+			}
 			if code == "step_config" {
 				if requested {
 					code = "step_next"
